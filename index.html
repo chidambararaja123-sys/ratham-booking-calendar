@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>தங்க ரதம் & மாப்பிள்ளை ரதம் - புக்கிங் காலண்டர்</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #d4af37;
+      --gold-dark: #aa820a;
+      --bg: #fffdf5;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #666;
+      --booked: #1b8a5a;
+      --booked-bg: #e6f6ee;
+      --danger: #d93025;
+    }
+    * { box-sizing: border-box; font-family: 'Noto Sans Tamil', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* PIN Lock Screen */
+    #pinScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #1a1500, #3d3000);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 1000; color: white; padding: 20px; text-align: center;
+    }
+    #pinScreen h2 { color: var(--gold); margin-bottom: 6px; }
+    #pinInput {
+      font-size: 28px; letter-spacing: 12px; text-align: center; width: 180px;
+      padding: 10px; border-radius: 12px; border: 2px solid var(--gold);
+      background: #fff; color: #000; margin: 16px 0;
+    }
+    .btn {
+      background: var(--gold); color: #1a1500; border: none; padding: 12px 20px;
+      border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--gold-dark); color: var(--gold-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-wa { background: #25D366; color: #fff; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #2b2100, #5c4700);
+      color: #fff; padding: 16px; text-align: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 20px; color: var(--gold); }
+    header p { margin: 4px 0 0; font-size: 12px; color: #f0e4b8; }
+
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+
+    /* Calendar Card */
+    .cal-card {
+      background: var(--card); border-radius: 16px; padding: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 1px solid #f0e2b6;
+    }
+    .cal-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+    .cal-header button {
+      background: #f8f1d8; border: none; border-radius: 8px; padding: 8px 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer; color: #3d3000;
+    }
+    #monthYear { font-size: 17px; font-weight: 700; color: #3d3000; }
+
+    .weekdays, .days {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center;
+    }
+    .weekdays div { font-size: 12px; font-weight: 700; color: var(--muted); padding-bottom: 6px; }
+    .day {
+      aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+      background: #faf7ee; border: 1px solid #efe7cc; position: relative;
+    }
+    .day.empty { background: transparent; border: none; cursor: default; }
+    .day.today { border: 2px solid var(--gold-dark); }
+    .day.booked {
+      background: var(--booked-bg); border: 1.5px solid var(--booked); color: #0e5a38;
+    }
+    .day .dot {
+      font-size: 9px; background: var(--booked); color: #fff;
+      border-radius: 8px; padding: 1px 4px; margin-top: 2px; line-height: 1;
+    }
+    .legend {
+      display: flex; gap: 14px; justify-content: center; margin-top: 12px; font-size: 12px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .box { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: flex-end; justify-content: center; z-index: 900;
+    }
+    .modal {
+      background: #fff; width: 100%; max-width: 520px; max-height: 90vh;
+      overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-header h3 { margin: 0; font-size: 17px; color: #3d3000; }
+    .close-btn { background: #eee; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 18px; cursor: pointer; }
+
+    /* Booking List inside Modal */
+    .booking-item {
+      background: #fdf9ec; border: 1px solid #e9d9a4; border-left: 5px solid var(--booked);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .booking-item p { margin: 4px 0; font-size: 14px; }
+    .booking-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .booking-actions button, .booking-actions a {
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; text-decoration: none; border: none; cursor: pointer; font-weight: 600;
+    }
+
+    /* Form */
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: #444; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc;
+      font-size: 15px; background: #fff;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .status-bar {
+      text-align: center; font-size: 12px; margin-top: 10px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<!-- PIN Lock Screen -->
+<div id="pinScreen">
+  <h2>👑 தங்க ரதம் புக்கிங்</h2>
+  <p>தொடர 4-இலக்க PIN எண்ணை உள்ளிடவும்</p>
+  <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••" />
+  <button class="btn" onclick="checkPin()">உள்ளே செல்ல</button>
+  <p id="pinError" style="color:#ff8a80; font-size:13px; margin-top:10px;"></p>
+</div>
+
+<header>
+  <h1>👑 தங்க ரதம் & மாப்பிள்ளை ரதம்</h1>
+  <p>நண்பர்கள் பொது புக்கிங் காலண்டர்</p>
+</header>
+
+<div class="container">
+  <div class="cal-card">
+    <div class="cal-header">
+      <button onclick="changeMonth(-1)">◀</button>
+      <div id="monthYear"></div>
+      <button onclick="changeMonth(1)">▶</button>
+    </div>
+    <div class="weekdays">
+      <div>ஞா</div><div>தி</div><div>செ</div><div>பு</div><div>வி</div><div>வெ</div><div>ச</div>
+    </div>
+    <div class="days" id="calendarDays"></div>
+    <div class="legend">
+      <span><i class="box" style="background:var(--booked-bg); border:1.5px solid var(--booked);"></i> புக் ஆன தேதி</span>
+      <span><i class="box" style="background:#faf7ee; border:2px solid var(--gold-dark);"></i> இன்று</span>
+    </div>
+  </div>
+  <div class="status-bar" id="syncStatus">லோக்கல் மோட் (Local Storage) - தயாராக உள்ளது</div>
+</div>
+
+<!-- Date Modal -->
+<div class="modal-bg" id="dateModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">தேதி விவரம்</h3>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+
+    <!-- Existing bookings for selected date -->
+    <div id="bookingsList"></div>
+
+    <hr style="border:none; border-top:1px dashed #ddd; margin:16px 0;" />
+
+    <!-- Add / Edit Form -->
+    <h4 id="formHeading" style="margin:0 0 8px; color:#3d3000;">+ புதிய புக்கிங் சேர்க்க</h4>
+    <form id="bookingForm" onsubmit="saveBooking(event)">
+      <input type="hidden" id="editId" />
+      <label>கஸ்டமர் பெயர் *</label>
+      <input type="text" id="custName" required placeholder="உதா: கார்த்திக்" />
+
+      <label>போன் நம்பர் *</label>
+      <input type="tel" id="custPhone" required placeholder="உதா: 9876543210" />
+
+      <label>ஊர் / மண்டபம் / இடம் *</label>
+      <input type="text" id="location" required placeholder="உதா: ஆலங்குடி மஹால்" />
+
+      <div class="row">
+        <div>
+          <label>நேரம்</label>
+          <select id="slot">
+            <option value="காலை">காலை</option>
+            <option value="மாலை">மாலை</option>
+            <option value="இரவு">இரவு</option>
+            <option value="முழு நாள்">முழு நாள்</option>
+          </select>
+        </div>
+        <div>
+          <label>யார் புக் பண்ணாங்க? *</label>
+          <input type="text" id="bookedBy" required placeholder="உங்கள் பெயர்" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>மொத்த வாடகை (₹)</label>
+          <input type="number" id="totalAmt" placeholder="0" />
+        </div>
+        <div>
+          <label>அட்வான்ஸ் (₹)</label>
+          <input type="number" id="advanceAmt" placeholder="0" />
+        </div>
+      </div>
+
+      <label>குறிப்புகள் (விரும்பினால்)</label>
+      <textarea id="notes" rows="2" placeholder="ஏதேனும் சிறப்பு குறிப்புகள்..."></textarea>
+
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button type="submit" class="btn" style="flex:1;">சேமிக்கவும்</button>
+        <button type="button" class="btn btn-outline" onclick="resetForm()">க்ளியர்</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Firebase Real-time Sync (Optional but recommended for 4 friends) -->
+<script type="module">
+  // ====== செட்டிங்ஸ் (இங்கு நீங்கள் மாற்றிக்கொள்ளலாம்) ======
+  const APP_PIN = "1234"; // உங்களுக்குப் பிடித்த 4-இலக்க PIN
+
+  // நாலு பேருக்கும் லைவ் அப்டேட் ஆக கீழே உள்ள Firebase Config-ஐ மட்டும் மாற்றிவிட்டால் போதும்:
+  const firebaseConfig = {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  };
+  // ========================================================
+
+  const tamilMonths = ["ஜனவரி","பிப்ரவரி","மார்ச்","ஏப்ரல்","மே","ஜூன்","ஜூலை","ஆகஸ்ட்","செப்டம்பர்","அக்டோபர்","நவம்பர்","டிசம்பர்"];
+  let currentDate = new Date();
+  let selectedDateStr = "";
+  let allBookings = [];
+  let db = null;
+  let fbSet, fbRef, fbOnValue, fbRemove;
+
+  // Check if Firebase is configured
+  const useFirebase = Boolean(firebaseConfig.databaseURL && firebaseConfig.apiKey);
+
+  async function initStorage() {
+    if (useFirebase) {
+      try {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        const { getDatabase, ref, set, onValue, remove } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        fbRef = ref; fbSet = set; fbOnValue = onValue; fbRemove = remove;
+        onValue(ref(db, "bookings"), (snap) => {
+          const data = snap.val() || {};
+          allBookings = Object.values(data);
+          renderCalendar();
+          if (selectedDateStr) renderDateBookings(selectedDateStr);
+        });
+        document.getElementById("syncStatus").textContent = "🟢 லைவ் சிங்க் ஆன் (4 பேருக்கும் உடனே அப்டேட் ஆகும்)";
+      } catch (e) {
+        loadLocal();
+      }
+    } else {
+      loadLocal();
+    }
+  }
+
+  function loadLocal() {
+    allBookings = JSON.parse(localStorage.getItem("ratham_bookings") || "[]");
+    renderCalendar();
+  }
+
+  function saveLocal() {
+    localStorage.setItem("ratham_bookings", JSON.stringify(allBookings));
+    renderCalendar();
+    renderDateBookings(selectedDateStr);
+  }
+
+  window.checkPin = function() {
+    const val = document.getElementById("pinInput").value;
+    if (val === APP_PIN) {
+      document.getElementById("pinScreen").style.display = "none";
+      initStorage();
+    } else {
+      document.getElementById("pinError").textContent = "தவறான PIN எண்! மீண்டும் முயற்சிக்கவும்.";
+    }
+  };
+
+  window.changeMonth = function(delta) {
+    currentDate.setMonth(currentDate.getMonth() + delta);
+    renderCalendar();
+  };
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function renderCalendar() {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    document.getElementById("monthYear").textContent = `${tamilMonths[month]} ${year}`;
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+
+    const container = document.getElementById("calendarDays");
+    container.innerHTML = "";
+
+    for (let i = 0; i < firstDay; i++) {
+      container.innerHTML += `<div class="day empty"></div>`;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${pad(month+1)}-${pad(d)}`;
+      const count = allBookings.filter(b => b.date === dateStr).length;
+      const isToday = dateStr === todayStr;
+      const cls = `day ${isToday ? "today" : ""} ${count > 0 ? "booked" : ""}`;
+      const badge = count > 0 ? `<div class="dot">${count}</div>` : "";
+      container.innerHTML += `<div class="${cls}" onclick="openDate('${dateStr}')">${d}${badge}</div>`;
+    }
+  }
+
+  window.openDate = function(dateStr) {
+    selectedDateStr = dateStr;
+    const [y, m, d] = dateStr.split("-");
+    document.getElementById("modalTitle").textContent = `📅 ${d}-${m}-${y} விவரங்கள்`;
+    resetForm();
+    renderDateBookings(dateStr);
+    document.getElementById("dateModal").style.display = "flex";
+  };
+
+  window.closeModal = function() {
+    document.getElementById("dateModal").style.display = "none";
+  };
+
+  function renderDateBookings(dateStr) {
+    const list = document.getElementById("bookingsList");
+    const items = allBookings.filter(b => b.date === dateStr);
+    if (items.length === 0) {
+      list.innerHTML = `<p style="color:#666; font-size:14px; text-align:center;">இந்த தேதியில் இன்னும் புக்கிங் இல்லை.</p>`;
+      return;
+    }
+    list.innerHTML = items.map(b => {
+      const total = Number(b.totalAmt || 0);
+      const adv = Number(b.advanceAmt || 0);
+      const bal = total - adv;
+      const waText = encodeURIComponent(
+        `👑 தங்க ரதம் புக்கிங்\nதேதி: ${b.date}\nநேரம்: ${b.slot}\nபெயர்: ${b.custName}\nபோன்: ${b.custPhone}\nஇடம்: ${b.location}\nமொத்தம்: ₹${total} | அட்வான்ஸ்: ₹${adv} | மீதி: ₹${bal}\nபுக் செய்தவர்: ${b.bookedBy}`
+      );
+      return `
+        <div class="booking-item">
+          <p><strong>${b.custName}</strong> (${b.slot})</p>
+          <p>📍 ${b.location}</p>
+          <p>📞 <a href="tel:${b.custPhone}">${b.custPhone}</a></p>
+          <p>💰 மொத்தம்: ₹${total} | அட்வான்ஸ்: ₹${adv} | <strong>மீதி: ₹${bal}</strong></p>
+          <p>👤 புக் செய்தவர்: <strong>${b.bookedBy}</strong></p>
+          ${b.notes ? `<p>📝 ${b.notes}</p>` : ""}
+          <div class="booking-actions">
+            <a class="btn-wa" href="https://wa.me/?text=${waText}" target="_blank">WhatsApp</a>
+            <button style="background:#e3f2fd; color:#0d47a1;" onclick="editBooking('${b.id}')">எடிட்</button>
+            <button class="btn-danger" onclick="deleteBooking('${b.id}')">நீக்கு</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.saveBooking = function(e) {
+    e.preventDefault();
+    const editId = document.getElementById("editId").value;
+    const id = editId || "bk_" + Date.now();
+    const booking = {
+      id,
+      date: selectedDateStr,
+      custName: document.getElementById("custName").value.trim(),
+      custPhone: document.getElementById("custPhone").value.trim(),
+      location: document.getElementById("location").value.trim(),
+      slot: document.getElementById("slot").value,
+      bookedBy: document.getElementById("bookedBy").value.trim(),
+      totalAmt: document.getElementById("totalAmt").value || 0,
+      advanceAmt: document.getElementById("advanceAmt").value || 0,
+      notes: document.getElementById("notes").value.trim()
+    };
+
+    if (useFirebase && db) {
+      fbSet(fbRef(db, "bookings/" + id), booking);
+    } else {
+      const idx = allBookings.findIndex(b => b.id === id);
+      if (idx >= 0) allBookings[idx] = booking;
+      else allBookings.push(booking);
+      saveLocal();
+    }
+    resetForm();
+  };
+
+  window.editBooking = function(id) {
+    const b = allBookings.find(x => x.id === id);
+    if (!b) return;
+    document.getElementById("editId").value = b.id;
+    document.getElementById("custName").value = b.custName;
+    document.getElementById("custPhone").value = b.custPhone;
+    document.getElementById("location").value = b.location;
+    document.getElementById("slot").value = b.slot;
+    document.getElementById("bookedBy").value = b.bookedBy;
+    document.getElementById("totalAmt").value = b.totalAmt;
+    document.getElementById("advanceAmt").value = b.advanceAmt;
+    document.getElementById("notes").value = b.notes || "";
+    document.getElementById("formHeading").textContent = "✏️ புக்கிங் விவரத்தை மாற்றுக";
+  };
+
+  window.deleteBooking = function(id) {
+    if (!confirm("இந்த புக்கிங்கை நீக்க வேண்டுமா?")) return;
+    if (useFirebase && db) {
+      fbRemove(fbRef(db, "bookings/" + id));
+    } else {
+      allBookings = allBookings.filter(b => b.id !== id);
+      saveLocal();
+    }
+  };
+
+  window.resetForm = function() {
+    document.getElementById("bookingForm").reset();
+    document.getElementById("editId").value = "";
+    document.getElementById("formHeading").textContent = "+ புதிய புக்கிங் சேர்க்க";
+  };
+
+  renderCalendar();
+</script>
+</body>
+</html>
